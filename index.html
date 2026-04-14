@@ -81,9 +81,22 @@
     const statusEl = document.getElementById('status');
     const responseEl = document.getElementById('response');
 
+    fileInput.addEventListener('change', () => {
+      statusEl.textContent = '';
+    });
+
     uploadBtn.addEventListener('click', async () => {
       const file = fileInput.files?.[0];
-      if (!file || file.size > MAX_FILE_BYTES) return;
+      if (!file) {
+        statusEl.textContent = 'Please select a video file first.';
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        const limitMB = MAX_FILE_BYTES / (1024 * 1024);
+        statusEl.textContent = `File is too large (${sizeMB} MB). Maximum allowed size is ${limitMB} MB.`;
+        return;
+      }
 
       uploadBtn.disabled = true;
       statusEl.textContent = 'Authenticating…';
