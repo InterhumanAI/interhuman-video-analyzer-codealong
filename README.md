@@ -4,7 +4,6 @@ Build a simple web app that uploads a video to the Interhuman API and returns st
 
 ## What this project shows
 
-- API authentication flow (`key_id` + `key_secret` -> access token with `interhumanai.upload` scope)
 - Video upload and analysis request to `POST /v1/upload/analyze`
 - Rendering analysis results in a simple UI
 - Optional conversation quality outputs:
@@ -19,7 +18,7 @@ Build a simple web app that uploads a video to the Interhuman API and returns st
 ## Project structure
 
 - `index.html` - simple UI for selecting a file and displaying API response
-- `api.js` - auth + upload/analyze request logic
+- `api.js` - upload/analyze request logic
 - `constants.js` - local API credentials
 
 ## Prerequisites
@@ -35,8 +34,7 @@ Build a simple web app that uploads a video to the Interhuman API and returns st
 > Do not use this auth pattern in production.
 
 1. Add your credentials in `constants.js`:
-   - `API_KEY_ID`
-   - `API_KEY_SECRET`
+   - `API_KEY`
 2. Install dependencies:
    ```bash
    npm install
