@@ -1,5 +1,6 @@
 // Serves the page and mints short-lived upload tokens. The API key is read
 // here, on the server, and never sent to the browser.
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,15 +27,19 @@ const TOKEN_MAX_VIDEO_SECONDS = 1800;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-// The SDK's ESM build has no imports of its own, so the browser can load it as-is.
-const sdkBrowserBuild = require.resolve("@interhumanai/sdk").replace(/index\.cjs$/, "index.js");
+// The SDK's ESM build has no imports of its own, so the browser can load it
+// as-is. It is read once here, so serving it touches no file per request.
+const sdkBrowserBuild = readFileSync(
+  require.resolve("@interhumanai/sdk").replace(/index\.cjs$/, "index.js"),
+  "utf8",
+);
 
 const auth = new AuthClient();
 const app = express();
 
 app.use(express.static(path.join(here, "public")));
 app.get("/vendor/interhuman-sdk.js", (_req, res) => {
-  res.type("text/javascript").sendFile(sdkBrowserBuild);
+  res.type("text/javascript").send(sdkBrowserBuild);
 });
 
 app.post("/api/upload-token", async (req, res) => {
