@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interhuman – Video Analyzer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      line-height: 1.5;
+      color: #1a1a1a;
+      background: #f8f9fa;
+    }
+    h1 { font-size: 1.5rem; margin-top: 0; }
+    .section {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .section h2 { font-size: 1rem; margin: 0 0 0.75rem 0; color: #333; }
+    label { display: block; margin-bottom: 0.5rem; font-weight: 500; }
+    input[type="file"] { margin-bottom: 0.75rem; }
+    button {
+      background: #0d6efd;
+      color: #fff;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:hover { background: #0b5ed7; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #raw {
+      width: 100%;
+      max-height: 400px;
+      overflow: auto;
+      font-family: ui-monospace, monospace;
+      font-size: 0.875rem;
+      padding: 0.75rem;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      background: #f8f9fa;
+      white-space: pre-wrap;
+      word-break: break-all;
+      resize: vertical;
+      margin-top: 0.5rem;
+    }
+    .status { color: #6c757d; font-size: 0.9rem; margin-top: 0.5rem; }
+    .spinner {
+      display: inline-block; width: 1rem; height: 1rem; vertical-align: middle; margin-left: 0.5rem;
+      border: 2px solid #dee2e6; border-top-color: #0d6efd; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    .spinner[hidden] { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .muted { color: #6c757d; }
+    h3 { font-size: 0.95rem; margin: 1rem 0 0.5rem; }
+    table { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
+    th, td { border-bottom: 1px solid #dee2e6; padding: 0.25rem 0.4rem; text-align: left; }
+    .window { border: 1px solid #dee2e6; border-radius: 6px; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; }
+    .window-head { display: flex; justify-content: space-between; font-weight: 500; }
+    .engagement, .prob { font-size: 0.8rem; padding: 0 0.4rem; border-radius: 4px; background: #e9ecef; }
+    .engagement-engaged { background: #d1e7dd; }
+    .engagement-disengaged { background: #f8d7da; }
+    .signals { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+    .rationale { margin: 0.1rem 0 0.4rem; font-size: 0.85rem; color: #495057; }
+    details { margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Interhuman – Video Analyzer</h1>
+
+  <div class="section">
+    <h2>Upload video</h2>
+    <label for="file">Choose a video file</label>
+    <input type="file" id="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska,video/mp2t,.mp4,.mov,.webm,.avi,.mkv,.ts" />
+    <br />
+    <button type="button" id="analyzeBtn">Analyze</button>
+    <span class="spinner" id="spinner" role="progressbar" aria-label="Processing" hidden></span>
+    <p class="status" id="status" aria-live="polite"></p>
+    <p class="muted">Model: <code id="model"></code>. Up to 100 MB and 30 minutes, with both a video and an audio track.</p>
+  </div>
+
+  <div class="section">
+    <h2>Results</h2>
+    <div id="results"><p class="muted">Results will appear here.</p></div>
+    <details>
+      <summary>Raw job envelope</summary>
+      <pre id="raw"></pre>
+    </details>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
