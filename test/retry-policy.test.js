@@ -33,6 +33,8 @@ test("does not retry requests that need fixing", () => {
 });
 
 test("retries a request that got no answer, but not an abort", () => {
+  // What the SDK throws when fetch itself fails: status 0, no error_id.
+  assert.equal(isRetryable(new InterhumanApiError({ status: 0, message: "Network request to https://api.interhuman.ai/v2/upload/analyze failed: Failed to fetch" })), true);
   assert.equal(isRetryable(new TypeError("Failed to fetch")), true);
   assert.equal(isRetryable(new DOMException("aborted", "AbortError")), false);
   assert.equal(isRetryable(new Error("something else")), false);
@@ -45,6 +47,6 @@ test("waits Retry-After plus up to 3 s of jitter", () => {
 });
 
 test("backs off exponentially without Retry-After, capped at 30 s", () => {
-  const delays = [1, 2, 3, 4, 5, 6].map((attempt) => retryDelayMs(new TypeError("x"), attempt, () => 0));
+  const delays = [1, 2, 3, 4, 5, 6].map((attempt) => retryDelayMs(new InterhumanApiError({ status: 0 }), attempt, () => 0));
   assert.deepEqual(delays, [2000, 4000, 8000, 16_000, 30_000, 30_000]);
 });

@@ -42,7 +42,7 @@ The app needs one environment variable, `INTERHUMAN_API_KEY`. It is read by the 
    ```bash
    INTERHUMAN_API_KEY=ih_your_key npm start
    ```
-3. Open [http://localhost:3000](http://localhost:3000). Use `localhost`, not `127.0.0.1`: the client tokens only work for the page's own origin.
+3. Open [http://localhost:3000](http://localhost:3000). Use `localhost`, not `127.0.0.1`: the server only hands tokens to a page served from `http://localhost:3000`, the origin the tokens are also pinned to.
 4. Choose a video file and click **Analyze**. The status line moves through uploading, queued and analyzing, and the results appear when the job completes.
 
 To use another port, set `PORT` as well (`PORT=8080 INTERHUMAN_API_KEY=… npm start`), and open that port instead.
@@ -54,7 +54,7 @@ Run the unit tests with `npm test`.
 1. **Token.** For each file, the page asks the server for a client token. The server mints it with the API key, carrying only the `interhumanai.upload` scope, a 15-minute lifetime, a budget of 30 minutes of video, and the page's own origin as its only allowed origin. The page sends that token, never the key, on the submit and every poll, and asks for a new one if a long job outlives it.
 2. **Submit.** `upload.submit()` sends the file to `POST /v2/upload/analyze` with `model: "inter-2"` and the `signals`, `conversation_quality_overall` and `conversation_quality_timeline` include flags. The API answers `202` with a job envelope.
 3. **Poll.** The page reads the job every 3 seconds with `upload.getJob()` until its `status` is `completed` (with `result`) or `failed` (with `error`).
-4. **Retry.** A `503` (`ih1002`, `ih1003`), other `5xx`, a `409` `ih4024`, a `429` `ih3001` or `ih3002`, or a request that got no answer, is sent again up to 5 times, after the `Retry-After` seconds plus up to 3 seconds of jitter, or with exponential backoff when there's no `Retry-After`. The submit's `Idempotency-Key` is made once per file and sent with each retry, so a retry never creates a second job. A job that fails with `ih1004` (the worker running it restarted) is submitted once more, with a new token and a new key.
+4. **Retry.** A `503` (`ih1002`, `ih1003`), other `5xx`, a `409` `ih4024`, a `429` `ih3001` or `ih3002`, or a request that got no answer, is tried up to 5 times in all, after the `Retry-After` seconds plus up to 3 seconds of jitter, or with exponential backoff when there's no `Retry-After`. The submit's `Idempotency-Key` is made once per file and sent with each retry, so a retry never creates a second job. A job that fails with `ih1004` (the worker running it restarted) is submitted once more with a new token and a new key, and so is one that fails with `ih1002` (the model was unreachable), after a minute.
 5. **Result.** A job's result stays readable for 24 hours after submission. Errors show their `ih` code and what to do about it.
 
 ## Before you deploy

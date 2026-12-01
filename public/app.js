@@ -4,8 +4,13 @@ import { MAX_FILE_BYTES, MODEL, analyzeFile } from "./upload-job.js";
 // Every code: https://docs.interhuman.ai/api-reference/error-handling
 const ERROR_HINTS = {
   ih1003: "The service is unavailable right now. Try again in a few minutes.",
+  ih1001: "Something went wrong on Interhuman's side. Try again.",
+  ih1002: "The model is unavailable right now. Try again in a minute or two.",
   ih1004: "The analysis was interrupted on the server, twice. Try again later.",
-  ih2003: "The API key does not have the interhumanai.upload scope.",
+  ih2001: "The server's API key is not valid. Check INTERHUMAN_API_KEY.",
+  ih2003: "The upload token lacks the interhumanai.upload scope.",
+  ih2009: "The server's API key does not have the interhumanai.upload scope.",
+  ih3001: "Too many requests. Wait a moment and try again.",
   ih3002: "Too many analyses are running at once. Wait for one to finish.",
   ih3003: "The account has used up its quota.",
   ih3006: "The upload token has used up its video budget. Try again to get a new one.",
@@ -71,8 +76,8 @@ function showProgress({ phase, job, error, seconds }) {
     uploading: "Uploading…",
     queued: `Queued${id}…`,
     running: `Analyzing${id}…`,
-    retrying: `The API asked us to wait (${error?.errorId ?? error?.status ?? "network error"}). Retrying in ${seconds} s…`,
-    resubmitting: `The job was interrupted (ih1004). Submitting the file again…`,
+    retrying: `${error?.errorId ? `The API asked us to wait (${error.errorId})` : error?.status ? `The API answered ${error.status}` : "No answer from the API"}. Retrying in ${seconds} s…`,
+    resubmitting: `The job failed (${job?.error?.error_id}). Submitting the file again${seconds ? ` in ${seconds} s` : ""}…`,
   };
   statusEl.textContent = messages[phase] ?? phase;
 }

@@ -60,7 +60,8 @@ app.post("/api/upload-token", async (req, res) => {
     res.set("Cache-Control", "no-store");
     res.json({ accessToken: token.access_token, expiresIn: token.expires_in });
   } catch (err) {
-    const code = err instanceof InterhumanApiError ? err.errorId ?? err.status : "network";
+    // The SDK reports a request that got no answer with status 0.
+    const code = !(err instanceof InterhumanApiError) || err.status === 0 ? "network" : err.errorId ?? err.status;
     console.error(`Could not mint an upload token (${code}):`, err.message);
     res.status(502).json({ error: "Could not mint an upload token.", errorId: code });
   }

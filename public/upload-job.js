@@ -12,6 +12,10 @@ const POLL_INTERVAL_MS = 3000;
 // Give up waiting after this long. A 30-minute file can take a while; the job
 // itself keeps running, and stays readable until its `expires_at`.
 const POLL_DEADLINE_MS = 30 * 60 * 1000;
+// Failed-job codes worth one new submit: ih1004, the worker running the job
+// restarted; ih1002, the model was unreachable (as while it restarts) and the
+// docs say to retry in about a minute.
+const RESUBMIT_AFTER_MS = { ih1004: 0, ih1002: 60_000 };
 // Ask for a new token this long before the current one expires.
 const TOKEN_REFRESH_MARGIN_MS = 60 * 1000;
 
@@ -30,7 +34,11 @@ class UploadTokens {
     const res = await fetch("/api/upload-token", { method: "POST" });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(`Could not get an upload token from the server${body.errorId ? ` (${body.errorId})` : ""}.`);
+      // Carry the API's error code, e.g. ih2001 (bad key) or ih2009 (key lacks
+      // the upload scope), so the page can say what to do about it.
+      const err = new Error(body.error ?? "Could not get an upload token from the server.");
+      err.errorId = body.errorId;
+      throw err;
     }
     const { accessToken, expiresIn } = await res.json();
     this.#token = { value: accessToken, expiresAt: Date.now() + expiresIn * 1000 };
@@ -91,8 +99,9 @@ async function pollJob(job, onStatus) {
 /**
  * Analyze one file: submit it, wait for the job, and resolve with the
  * terminal job envelope (`completed` with `result`, or `failed` with `error`).
- * A job interrupted by a worker restart (ih1004) is submitted once more, with
- * a new token and a new Idempotency-Key, since the API does not resume it.
+ * A job that failed with ih1004 (worker restarted) or ih1002 (model
+ * unreachable) is submitted once more, with a new token and a new
+ * Idempotency-Key, since the API does not resume it.
  *
  * `onStatus({ phase, job?, error?, seconds? })` reports progress: phase is
  * `uploading`, `queued`, `running`, `retrying` or `resubmitting`.
@@ -111,8 +120,10 @@ export async function analyzeFile(file, onStatus = () => {}) {
     );
     job = await pollJob(job, onStatus);
 
-    if (job.status === "failed" && job.error?.error_id === "ih1004" && run === 1) {
-      onStatus({ phase: "resubmitting", job });
+    const code = job.error?.error_id;
+    if (job.status === "failed" && code in RESUBMIT_AFTER_MS && run === 1) {
+      onStatus({ phase: "resubmitting", job, seconds: RESUBMIT_AFTER_MS[code] / 1000 });
+      await sleep(RESUBMIT_AFTER_MS[code]);
       continue;
     }
     return job;

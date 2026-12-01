@@ -10,9 +10,17 @@ export const MAX_ATTEMPTS = 5;
 // sooner doesn't help.
 const RETRYABLE_429 = new Set(["ih3001", "ih3002"]);
 
-/** Whether the error came back from the API (as opposed to the network). */
+/**
+ * Whether `err` is shaped like the SDK's InterhumanApiError. That includes a
+ * request that got no answer: the SDK reports a failed `fetch` with status 0.
+ */
 export function isApiError(err) {
   return typeof err?.status === "number";
+}
+
+/** Whether the request got no answer at all (the SDK's status 0, or a raw fetch TypeError). */
+export function isNetworkError(err) {
+  return err?.status === 0 || err instanceof TypeError;
 }
 
 /**
@@ -20,12 +28,15 @@ export function isApiError(err) {
  * - 503 (ih1002, ih1003) and any other 5xx: a transient fault on the API's side.
  * - 409 ih4024: the first submit with this Idempotency-Key is still being accepted.
  * - 429 ih3001 (rate limit) and ih3002 (concurrent requests).
- * - No answer at all (fetch rejects with a TypeError): the request may or may
- *   not have arrived, which the submit's Idempotency-Key makes safe to repeat.
+ * - No answer at all (status 0 from the SDK): the request may or may not have
+ *   arrived, which the submit's Idempotency-Key makes safe to repeat.
+ * The app passes no AbortSignal; if one is added, check `signal.aborted`
+ * before retrying, since the SDK reports an abort with status 0 too.
  */
 export function isRetryable(err) {
   if (err?.name === "AbortError") return false;
-  if (!isApiError(err)) return err instanceof TypeError;
+  if (isNetworkError(err)) return true;
+  if (!isApiError(err)) return false;
   if (err.status >= 500) return true;
   if (err.status === 409) return err.errorId === "ih4024";
   if (err.status === 429) return err.errorId === undefined || RETRYABLE_429.has(err.errorId);
