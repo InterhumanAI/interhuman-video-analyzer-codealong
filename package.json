@@ -1,7 +1,16 @@
 {
-  "name": "getting-started-with-interhuman",
+  "name": "interhuman-video-analyzer-codealong",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "start": "npx serve ."
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@interhumanai/sdk": "~4.2.1",
+    "express": "^5.3.0"
   }
 }
